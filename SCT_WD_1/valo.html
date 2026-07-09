@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROTOCOL DB — Valorant Agents, Guns, Maps & Comp Builder</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg: #08090C;
+      --panel: #101319;
+      --panel-2: #151A22;
+      --glass: rgba(20, 24, 33, 0.55);
+      --line: #232833;
+      --text: #ECEAE5;
+      --text-dim: #868C97;
+      --red: #FF4655;
+      --red-dim: #7A2530;
+      --cyan: #3FE0F0;
+      --gold: #F0B341;
+      --duelist: #FF4655;
+      --initiator: #3FE0F0;
+      --controller: #8A5CF6;
+      --sentinel: #F0B341;
+      --font-display: 'Rajdhani', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    ul {
+      list-style: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 3px);
+      mix-blend-mode: overlay;
+    }
+
+    .nav,
+    section,
+    footer {
+      position: relative;
+      z-index: 2;
+    }
+
+    .media-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 10px, transparent 10px 20px),
+        var(--panel);
+      border: 1.5px dashed var(--line);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: center;
+      padding: 10px;
+      width: 100%;
+      height: 100%;
+      min-height: 100px;
+      transition: border-color .2s ease, color .2s ease;
+    }
+
+    .media-slot:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .media-slot .icon {
+      font-size: 1.4rem;
+      opacity: 0.7;
+    }
+
+    .media-slot .tag-hint {
+      font-size: 0.58rem;
+      opacity: 0.6;
+    }
+
+    .card-art img,
+    .card-art video,
+    .hero-media img,
+    .hero-media video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border: none;
+    }
+
+    .nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 48px;
+      background: transparent;
+      border-bottom: 1px solid transparent;
+      transition: background .35s ease, border-color .35s ease, padding .35s ease, backdrop-filter .35s ease;
+    }
+
+    .nav.scrolled {
+      background: rgba(8, 9, 12, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 48px;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.3rem;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-brand .dot {
+      width: 9px;
+      height: 9px;
+      background: var(--red);
+      border-radius: 50%;
+      box-shadow: 0 0 12px var(--red);
+      animation: blink 2.4s infinite;
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.4;
+      }
+    }
+
+    .nav.scrolled .nav-brand .dot {
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      transition: background .35s ease, border-color .35s ease;
+    }
+
+    .nav.scrolled .nav-links {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-links li a {
+      position: relative;
+      display: block;
+      padding: 9px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border-radius: 999px;
+      transition: color .25s ease, background .25s ease;
+    }
+
+    .nav-links li a::before {
+      content: attr(data-index);
+      margin-right: 7px;
+      color: var(--red);
+      opacity: 0.6;
+    }
+
+    .nav-links li a:hover {
+      color: var(--bg);
+      background: var(--cyan);
+      box-shadow: 0 0 18px rgba(63, 224, 240, 0.5);
+    }
+
+    .nav-links li a:hover::before {
+      color: var(--bg);
+      opacity: 1;
+    }
+
+    .nav-links li a.active {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+
+    .nav.scrolled .nav-links li a.active {
+      color: var(--red);
+      background: transparent;
+      box-shadow: inset 0 0 0 1px var(--red-dim);
+    }
+
+    .nav-cta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 10px 18px;
+      border: 1px solid var(--red);
+      color: var(--red);
+      border-radius: 2px;
+      transition: all .25s ease;
+    }
+
+    .nav-cta:hover {
+      background: var(--red);
+      color: #08090C;
+      box-shadow: 0 0 24px rgba(255, 70, 85, 0.6);
+    }
+
+    .nav-toggle {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text);
+      border: 1px solid var(--line);
+      padding: 9px 14px;
+      border-radius: 2px;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+    }
+
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 78%;
+      max-width: 320px;
+      height: 100vh;
+      background: rgba(6, 7, 10, 0.97);
+      backdrop-filter: blur(20px);
+      border-left: 1px solid var(--line);
+      z-index: 1001;
+      padding: 100px 32px 32px;
+      transform: translateX(100%);
+      transition: transform .4s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .mobile-menu.open {
+      transform: translateX(0);
+    }
+
+    .mobile-menu a {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      text-transform: uppercase;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .mobile-close {
+      position: fixed;
+      top: 22px;
+      right: 24px;
+      z-index: 1002;
+      display: none;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      background: none;
+      border: none;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 92vh;
+      display: flex;
+      align-items: center;
+      padding: 120px 48px 60px;
+      gap: 56px;
+    }
+
+    .hero-content {
+      position: relative;
+      max-width: 620px;
+      flex: 1 1 460px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeUp .7s ease forwards;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 24px;
+      height: 1px;
+      background: var(--cyan);
+    }
+
+    h1.headline {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(2.4rem, 5.4vw, 4.6rem);
+      line-height: 0.96;
+      letter-spacing: -0.01em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeUp .8s .1s ease forwards;
+    }
+
+    h1.headline .accent {
+      color: var(--red);
+    }
+
+    .hero-sub {
+      margin-top: 24px;
+      max-width: 500px;
+      color: var(--text-dim);
+      font-size: 1.02rem;
+      opacity: 0;
+      animation: fadeUp .8s .25s ease forwards;
+    }
+
+    .hero-actions {
+      margin-top: 34px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeUp .8s .4s ease forwards;
+    }
+
+    .btn-primary,
+    .btn-ghost {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 14px 26px;
+      border-radius: 2px;
+      transition: all .25s ease;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: #08090C;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 26px rgba(255, 70, 85, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero-stats {
+      position: relative;
+      margin-top: 50px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      max-width: 540px;
+      opacity: 0;
+      animation: fadeUp .8s .5s ease forwards;
+    }
+
+    .hero-stats div {
+      background: rgba(8, 9, 12, 0.6);
+      padding: 14px 16px;
+    }
+
+    .hero-stats .num {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 700;
+    }
+
+    .hero-stats .lbl {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 4px;
+    }
+
+    .hero-media {
+      position: relative;
+      max-width: 1500px;
+      max-height: 8000px;
+      margin-left: auto;
+      border: 1px solid rgba(255, 70, 85, 0.4);
+      overflow: hidden;
+      border-radius: 4px;
+    }
+
+    .hero-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-controls {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .video-controls button {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid #ff4655;
+      color: #fff;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      padding: 6px 10px;
+      cursor: pointer;
+      border-radius: 2px;
+      white-space: nowrap;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .video-controls button:hover {
+      background: #ff4655;
+    }
+
+    .hero-media .media-slot {
+      min-height: 100%;
+      border-color: var(--red-dim);
+    }
+
+    .hero-media .media-slot .icon {
+      font-size: 2rem;
+    }
+
+    section {
+      padding: 110px 48px;
+      position: relative;
+    }
+
+    .section-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 40px;
+      margin-bottom: 46px;
+      flex-wrap: wrap;
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--red);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.8rem, 3.2vw, 2.6rem);
+      text-transform: uppercase;
+      max-width: 600px;
+    }
+
+    .section-desc {
+      color: var(--text-dim);
+      max-width: 360px;
+      font-size: 0.94rem;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 34px;
+    }
+
+    .filter-chip {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 9px 18px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--text-dim);
+      background: transparent;
+      transition: all .2s ease;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .filter-chip.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .agent-card {
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      transition: transform .2s ease, border-color .2s ease;
+      cursor: pointer;
+    }
+
+    .agent-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--role-color, var(--cyan));
+    }
+
+    .agent-card .card-art {
+      aspect-ratio: 3/4;
+    }
+
+    .agent-card .card-art .media-slot {
+      min-height: 100%;
+    }
+
+    .agent-card .card-body {
+      padding: 14px 16px 16px;
+    }
+
+    .agent-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--role-color);
+    }
+
+    .role-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--role-color);
+    }
+
+    .agent-card p.desc {
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+
+    .agent-card.selected {
+      outline: 2px solid var(--cyan);
+      outline-offset: -1px;
+    }
+
+    .gun-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+    }
+
+    .gun-card {
+      background: var(--panel);
+      padding: 0;
+      transition: background .2s ease;
+    }
+
+    .gun-card:hover {
+      background: var(--panel-2);
+    }
+
+    .gun-card .card-art {
+      aspect-ratio: 16/9;
+    }
+
+    .gun-card .card-art .media-slot {
+      min-height: 100%;
+      border-radius: 0;
+      border: none;
+      border-bottom: 1.5px dashed var(--line);
+    }
+
+    .gun-card .card-body {
+      padding: 16px 18px 20px;
+    }
+
+    .gun-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .gun-card .tag-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      color: var(--text-dim);
+      border-radius: 2px;
+    }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .map-card {
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .map-card .card-art {
+      aspect-ratio: 16/9;
+    }
+
+    .map-card .card-art .media-slot {
+      min-height: 100%;
+    }
+
+    .map-card .card-body {
+      padding: 18px 20px 22px;
+    }
+
+    .map-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .map-card p {
+      color: var(--text-dim);
+      font-size: 0.85rem;
+      margin-top: 6px;
+    }
+
+    .builder-shell {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .builder-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding: 4px;
+    }
+
+    .builder-pool::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .builder-pool::-webkit-scrollbar-thumb {
+      background: var(--line);
+    }
+
+    .pool-chip {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: var(--panel);
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all .18s ease;
+    }
+
+    .pool-chip::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--role-color);
+    }
+
+    .pool-chip:hover {
+      border-color: var(--role-color);
+      color: var(--text);
+    }
+
+    .pool-chip.selected {
+      background: var(--role-color);
+      color: #08090C;
+      border-color: var(--role-color);
+    }
+
+    .pool-chip.selected::before {
+      background: #08090C;
+    }
+
+    .pool-chip:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .builder-panel {
+      border: 1px solid var(--line);
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      padding: 26px;
+      position: sticky;
+      top: 110px;
+    }
+
+    .builder-panel h3 {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .comp-slots {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .comp-slot {
+      flex: 1;
+      aspect-ratio: 1;
+      border: 1px dashed var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 4px;
+      text-transform: uppercase;
+    }
+
+    .comp-slot.filled {
+      border-style: solid;
+    }
+
+    .role-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .role-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .role-row .role-label {
+      width: 90px;
+      color: var(--text-dim);
+    }
+
+    .role-row .role-bar {
+      flex: 1;
+      height: 6px;
+      background: var(--line);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .role-row .role-bar span {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: var(--role-color);
+      transition: width .3s ease;
+    }
+
+    .role-row .role-count {
+      width: 16px;
+      text-align: right;
+    }
+
+    .builder-feedback {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feedback-item {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 9px 12px;
+      border-left: 3px solid var(--line);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .feedback-item.warn {
+      border-left-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .feedback-item.good {
+      border-left-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .feedback-item.bad {
+      border-left-color: var(--red);
+      color: var(--red);
+    }
+
+    .builder-reset {
+      margin-top: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      border: 1px solid var(--line);
+      background: none;
+      padding: 9px 16px;
+      border-radius: 2px;
+    }
+
+    .builder-reset:hover {
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    footer {
+      padding: 56px 48px 36px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    footer .foot-brand {
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    footer p {
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+    }
+
+    .foot-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    .foot-links a {
+      color: var(--text-dim);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+
+    .foot-links a:hover {
+      color: var(--cyan);
+    }
+
+    @media (max-width:1000px) {
+      .hero {
+        flex-direction: column;
+        padding-top: 130px;
+      }
+
+      .hero-media {
+        max-width: 100%;
+        width: 100%;
+      }
+
+      .builder-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .builder-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width:900px) {
+      .nav-links {
+        display: none;
+      }
+
+      .nav-cta {
+        display: none;
+      }
+
+      .nav-toggle {
+        display: block;
+      }
+
+      .mobile-menu {
+        display: block;
+      }
+
+      .mobile-close {
+        display: block;
+      }
+
+      section {
+        padding: 70px 24px;
+      }
+
+      .hero {
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+
+      .nav {
+        padding: 18px 24px;
+      }
+
+      .agent-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="bgCanvas"></canvas>
+
+  <nav class="nav" id="mainNav">
+    <div class="nav-brand"><span class="dot"></span>PROTOCOL DB</div>
+    <ul class="nav-links">
+      <li><a href="#hero" data-index="00" class="active">Home</a></li>
+      <li><a href="#agents" data-index="01">Agents</a></li>
+      <li><a href="#guns" data-index="02">Guns</a></li>
+      <li><a href="#maps" data-index="03">Maps</a></li>
+      <li><a href="#builder" data-index="04">Comp Builder</a></li>
+    </ul>
+    <a href="#builder" class="nav-cta">Build a Comp</a>
+    <button class="nav-toggle" id="navToggle">Menu</button>
+  </nav>
+  <button class="mobile-close" id="mobileClose">✕</button>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#hero">00 · Home</a>
+    <a href="#agents">01 · Agents</a>
+    <a href="#guns">02 · Guns</a>
+    <a href="#maps">03 · Maps</a>
+    <a href="#builder">04 · Comp Builder</a>
+  </div>
+
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <span class="eyebrow">The Valorant Reference & Strategy Hub</span>
+      <h1 class="headline">Every agent.<br>Every gun.<br><span class="accent">Every map.</span></h1>
+      <p class="hero-sub">PROTOCOL DB is a single place to browse the full agent roster, weapon list, and current
+        competitive map pool — plus a comp builder that flags role gaps and duplicate picks before you lock in.</p>
+      <div class="hero-actions">
+        <a href="#builder" class="btn-primary">Try the Comp Builder</a>
+        <a href="#agents" class="btn-ghost">Browse Agents</a>
+      </div>
+      <div class="hero-stats">
+        <div>
+          <div class="num">29</div>
+          <div class="lbl">Agents</div>
+        </div>
+        <div>
+          <div class="num">18</div>
+          <div class="lbl">Weapons</div>
+        </div>
+        <div>
+          <div class="num">7</div>
+          <div class="lbl">Active Maps</div>
+        </div>
+        <div>
+          <div class="num">4</div>
+          <div class="lbl">Roles</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-media">
+      <video class="hero-video" id="heroVideo" autoplay muted loop playsinline>
+        <source src="videos/video1.mp4" type="video/mp4">
+      </video>
+
+      <div class="video-controls">
+        <button id="playPauseBtn">⏸ Pause</button>
+        <button id="soundBtn">🔊 Unmute</button>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section id="agents">
+    <div class="section-inner">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Agent Roster</span>
+          <h2 class="section-title">All 29 agents, by role</h2>
+        </div>
+        <p class="section-desc">Filter by role to see who's built for entries, information, area control, or holding a
+          site.</p>
+      </div>
+      <div class="filter-row" id="agentFilters">
+        <button class="filter-chip active" data-role="all">All</button>
+        <button class="filter-chip" data-role="Duelist">Duelist</button>
+        <button class="filter-chip" data-role="Initiator">Initiator</button>
+        <button class="filter-chip" data-role="Controller">Controller</button>
+        <button class="filter-chip" data-role="Sentinel">Sentinel</button>
+      </div>
+      <div class="agent-grid" id="agentGrid"></div>
+    </div>
+  </section>
+
+  <section id="guns">
+    <div class="section-inner">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Weapon List</span>
+          <h2 class="section-title">The full arsenal</h2>
+        </div>
+        <p class="section-desc">Sidearms through heavy weapons — filter by category to compare what fits your buy.</p>
+      </div>
+      <div class="filter-row" id="gunFilters">
+        <button class="filter-chip active" data-cat="all">All</button>
+        <button class="filter-chip" data-cat="Sidearm">Sidearms</button>
+        <button class="filter-chip" data-cat="SMG">SMGs</button>
+        <button class="filter-chip" data-cat="Shotgun">Shotguns</button>
+        <button class="filter-chip" data-cat="Rifle">Rifles</button>
+        <button class="filter-chip" data-cat="Sniper">Snipers</button>
+        <button class="filter-chip" data-cat="Heavy">Heavy</button>
+      </div>
+      <div class="gun-grid" id="gunGrid"></div>
+    </div>
+  </section>
+
+
+  <section id="maps">
+    <div class="section-inner">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Map Pool</span>
+          <h2 class="section-title">Current competitive rotation</h2>
+        </div>
+        <p class="section-desc">The seven maps active in ranked and pro play right now. Each slot below is ready for
+          your own layout image.</p>
+      </div>
+      <div class="map-grid" id="mapGrid"></div>
+    </div>
+  </section>
+
+  <section id="builder">
+    <div class="section-inner">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Signature Tool</span>
+          <h2 class="section-title">Comp Builder</h2>
+        </div>
+        <p class="section-desc">Pick up to 5 agents. You'll get instant feedback on role balance and duplicate picks —
+          no guesswork before you lock in.</p>
+      </div>
+      <div class="builder-shell">
+        <div class="builder-pool" id="builderPool"></div>
+        <div class="builder-panel">
+          <h3>Your Comp</h3>
+          <div class="comp-slots" id="compSlots"></div>
+          <div class="role-breakdown" id="roleBreakdown"></div>
+          <div class="builder-feedback" id="builderFeedback"></div>
+          <button class="builder-reset" id="builderReset">Clear Comp</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-brand">PROTOCOL DB</div>
+    <div class="foot-links">
+      <a href="#agents">Agents</a>
+      <a href="#guns">Guns</a>
+      <a href="#maps">Maps</a>
+      <a href="#builder">Comp Builder</a>
+    </div>
+    <p>Fan-made reference · Not affiliated with Riot Games</p>
+  </footer>
+
+  <script>
+
+    const heroVideo = document.getElementById('heroVideo');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const soundBtn = document.getElementById('soundBtn');
+
+    playPauseBtn.addEventListener('click', () => {
+      if (heroVideo.paused) {
+        heroVideo.play();
+        playPauseBtn.textContent = '⏸ Pause';
+      } else {
+        heroVideo.pause();
+        playPauseBtn.textContent = '▶ Play';
+      }
+    });
+
+    soundBtn.addEventListener('click', () => {
+      heroVideo.muted = !heroVideo.muted;
+      soundBtn.textContent = heroVideo.muted ? '🔊 Unmute' : '🔇 Mute';
+    });
+
+    const ROLE_COLORS = { Duelist: '#FF4655', Initiator: '#3FE0F0', Controller: '#8A5CF6', Sentinel: '#F0B341' };
+
+    const AGENTS = [
+      { name: 'Jett', role: 'Duelist', desc: 'Mobility-first duelist built around dashes and updrafts for fast entries.', img: 'images/jett.avif' },
+      { name: 'Phoenix', role: 'Duelist', desc: 'Self-sustaining entry fragger with fire-based flashes and a self-heal.', img: 'images/phoenix.avif' },
+      { name: 'Raze', role: 'Duelist', desc: 'Explosives specialist who clears corners and closes space with satchel jumps.', img: 'images/raze.avif' },
+      { name: 'Reyna', role: 'Duelist', desc: 'Solo-focused duelist who heals and blinds off her own kills.', img: 'images/reyna.avif' },
+      { name: 'Yoru', role: 'Duelist', desc: 'Deception-based duelist using fake footsteps and teleports to confuse defenders.', img: 'images/yoru.avif' },
+      { name: 'Neon', role: 'Duelist', desc: 'High-speed sprinter with energy walls and a slide-fire ultimate.', img: 'images/neon.avif' },
+      { name: 'Iso', role: 'Duelist', desc: 'Duelist built around a personal shield for isolating 1v1 duels.', img: 'images/iso.avif' },
+      { name: 'Waylay', role: 'Duelist', desc: 'Movement-focused duelist with light-speed dashes and ability-canceling tech.', img: 'images/waylay.avif' },
+      { name: 'Sova', role: 'Initiator', desc: 'Recon specialist whose scanning arrows reveal enemy positions pre-entry.', img: 'images/sova.avif' },
+      { name: 'Breach', role: 'Initiator', desc: 'Through-wall flash and stun specialist who softens sites before a push.', img: 'images/breach.avif' },
+      { name: 'Skye', role: 'Initiator', desc: 'Hybrid initiator combining scouting tools with team-wide healing.', img: 'images/skye.avif' },
+      { name: 'KAY/O', role: 'Initiator', desc: 'Suppresses enemy abilities with a knife that also reveals nearby enemies.', img: 'images/kayo.avif' },
+      { name: 'Fade', role: 'Initiator', desc: 'Fear and recon initiator who tracks enemies through darkness-based tools.', img: 'images/fade.avif' },
+      { name: 'Gekko', role: 'Initiator', desc: 'Creature-based initiator whose companions flash, scout, and detonate.', img: 'images/gekko.avif' },
+      { name: 'Tejo', role: 'Initiator', desc: 'Guided-missile initiator built for clearing angles before site entry.', img: 'images/tejo.avif' },
+      { name: 'Brimstone', role: 'Controller', desc: 'Sky-smoke commander who calls in precise, map-wide zone control.', img: 'images/brimstone.avif' },
+      { name: 'Omen', role: 'Controller', desc: 'Shadow-based controller who blinds and teleports across the map.', img: 'images/omen.avif' },
+      { name: 'Viper', role: 'Controller', desc: 'Toxin controller whose lingering gas zones damage and obscure vision.', img: 'images/viper.avif' },
+      { name: 'Astra', role: 'Controller', desc: 'Global controller who places stars anywhere on the map before a round starts.', img: 'images/astra.avif' },
+      { name: 'Harbor', role: 'Controller', desc: 'Water-based controller with walls and coves that block sightlines.', img: 'images/harbor.avif' },
+      { name: 'Clove', role: 'Controller', desc: 'Smoke controller who can act after death and revive with her ultimate.', img: 'images/clove.avif' },
+      { name: 'Miks', role: 'Controller', desc: 'Newest controller, added March 2026, rounding out the smoke roster.', img: 'images/miks.avif' },
+      { name: 'Sage', role: 'Sentinel', desc: 'Support sentinel who heals, slows, and revives a fallen teammate.', img: 'images/sage.avif' },
+      { name: 'Cypher', role: 'Sentinel', desc: 'Surveillance sentinel using tripwires and cameras to watch flanks.', img: 'images/cypher.avif' },
+      { name: 'Killjoy', role: 'Sentinel', desc: 'Gadget sentinel who locks down sites with turrets, alarms, and nanoswarms.', img: 'images/killjoy.avif' },
+      { name: 'Chamber', role: 'Sentinel', desc: 'Duelist-leaning sentinel built around a teleport and precision sidearms.', img: 'images/chamber.avif' },
+      { name: 'Deadlock', role: 'Sentinel', desc: 'Barrier sentinel who traps and slows pushes with sonic-based utility.', img: 'images/deadlock.avif' },
+      { name: 'Vyse', role: 'Sentinel', desc: 'Trap-focused sentinel who can jam weapons and box in enemies.', img: 'images/vyse.avif' },
+      { name: 'Veto', role: 'Sentinel', desc: 'Suppression-based sentinel useful for locking down specific chokepoints.', img: 'images/veto.avif' }
+    ];
+
+    const GUNS = [
+      { name: 'Classic', cat: 'Sidearm', tags: ['Free', 'Burst-tap'], img: 'images/classic.avif' },
+      { name: 'Shorty', cat: 'Sidearm', tags: ['Cheap', 'Close range'], img: 'images/shorty.avif' },
+      { name: 'Frenzy', cat: 'Sidearm', tags: ['Full-auto', 'Close range'], img: 'images/frenzy.avif' },
+      { name: 'Ghost', cat: 'Sidearm', tags: ['Suppressed', 'Precise'], img: 'images/ghost.avif' },
+      { name: 'Sheriff', cat: 'Sidearm', tags: ['One-tap', 'High damage'], img: 'images/sheriff.avif' },
+      { name: 'Stinger', cat: 'SMG', tags: ['High fire rate', 'Cheap'], img: 'images/stinger.avif' },
+      { name: 'Spectre', cat: 'SMG', tags: ['Suppressed', 'Close-mid range'], img: 'images/spectre.avif' },
+      { name: 'Bucky', cat: 'Shotgun', tags: ['Spread', 'Close range'], img: 'images/bucky.avif' },
+      { name: 'Judge', cat: 'Shotgun', tags: ['Full-auto', 'Close range'], img: 'images/judge.avif' },
+      { name: 'Bulldog', cat: 'Rifle', tags: ['Burst option', 'Mid-cost'], img: 'images/bulldog.avif' },
+      { name: 'Guardian', cat: 'Rifle', tags: ['Semi-auto', 'One-tap capable'], img: 'images/guardian.avif' },
+      { name: 'Phantom', cat: 'Rifle', tags: ['Suppressed', 'No tracers'], img: 'images/phantom.avif' },
+      { name: 'Vandal', cat: 'Rifle', tags: ['One-tap', 'No falloff'], img: 'images/vandal.avif' },
+      { name: 'Marshal', cat: 'Sniper', tags: ['Bolt-action', 'Budget sniper'], img: 'images/marshal.avif' },
+      { name: 'Outlaw', cat: 'Sniper', tags: ['Double bolt-action', 'Mobile'], img: 'images/outlaw.avif' },
+      { name: 'Operator', cat: 'Sniper', tags: ['One-shot', 'High cost'], img: 'images/operator.avif' },
+      { name: 'Ares', cat: 'Heavy', tags: ['Spin-up', 'Large mag'], img: 'images/ares.avif' },
+      { name: 'Odin', cat: 'Heavy', tags: ['Spin-up', 'Wall-break'], img: 'images/odin.avif' }
+    ];
+
+    const MAPS = [
+      { name: 'Haven', desc: 'Three-site map beneath a monastery — mid control matters everywhere.', img: 'images/haven.avif' },
+      { name: 'Ascent', desc: 'Venice-set two-site map with open mid and breakable site doors.', img: 'images/ascent.avif' },
+      { name: 'Split', desc: 'Tokyo-set vertical map with rope ascenders splitting the two sites.', img: 'images/split.avif' },
+      { name: 'Sunset', desc: 'Los Angeles-set map built around close-range site fights.', img: 'images/sunset.avif' },
+      { name: 'Breeze', desc: 'Wide-open tropical map that rewards long-range aim and flank awareness.', img: 'images/breeze.avif' },
+      { name: 'Lotus', desc: 'Three-site map in India with rotating doors that punish rotations.', img: 'images/lotus.avif' },
+      { name: 'Summit', desc: 'The newest addition to the competitive pool.', img: 'images/summit.avif' }
+    ];
+    const agentGrid = document.getElementById('agentGrid');
+    function renderAgents(filter) {
+      agentGrid.innerHTML = '';
+      AGENTS.filter(a => filter === 'all' || a.role === filter).forEach(a => {
+        const el = document.createElement('div');
+        el.className = 'agent-card';
+        el.style.setProperty('--role-color', ROLE_COLORS[a.role]);
+        const artHTML = a.img
+          ? `<img src="${a.img}" alt="${a.name} portrait">`
+          : `<div class="media-slot"><span class="icon">📷</span><span>${a.name} portrait</span></div>`;
+        el.innerHTML = `
+      <div class="card-art">${artHTML}</div>
+      <div class="card-body">
+        <h3>${a.name}</h3>
+        <span class="role-pill">${a.role}</span>
+        <p class="desc">${a.desc}</p>
+      </div>`;
+        agentGrid.appendChild(el);
+      });
+    }
+    renderAgents('all');
+    document.getElementById('agentFilters').addEventListener('click', e => {
+      if (e.target.classList.contains('filter-chip')) {
+        document.querySelectorAll('#agentFilters .filter-chip').forEach(c => c.classList.remove('active'));
+        e.target.classList.add('active');
+        renderAgents(e.target.dataset.role);
+      }
+    });
+    const gunGrid = document.getElementById('gunGrid');
+    function renderGuns(filter) {
+      gunGrid.innerHTML = '';
+      GUNS.filter(g => filter === 'all' || g.cat === filter).forEach(g => {
+        const el = document.createElement('div');
+        el.className = 'gun-card';
+        const artHTML = g.img
+          ? `<img src="${g.img}" alt="${g.name} render">`
+          : `<div class="media-slot"><span class="icon">🔫</span><span>${g.name} render</span></div>`;
+        el.innerHTML = `
+      <div class="card-art">${artHTML}</div>
+      <div class="card-body">
+        <h3>${g.name}</h3>
+        <span class="tag">${g.cat}</span>
+        <div class="tag-row">${g.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      </div>`;
+        gunGrid.appendChild(el);
+      });
+    }
+    renderGuns('all');
+    document.getElementById('gunFilters').addEventListener('click', e => {
+      if (e.target.classList.contains('filter-chip')) {
+        document.querySelectorAll('#gunFilters .filter-chip').forEach(c => c.classList.remove('active'));
+        e.target.classList.add('active');
+        renderGuns(e.target.dataset.cat);
+      }
+    });
+    const mapGrid = document.getElementById('mapGrid');
+    MAPS.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'map-card';
+      const artHTML = m.img
+        ? `<img src="${m.img}" alt="${m.name} layout">`
+        : `<div class="media-slot"><span class="icon">🗺️</span><span>${m.name} layout image</span></div>`;
+      el.innerHTML = `
+    <div class="card-art">${artHTML}</div>
+    <div class="card-body">
+      <h3>${m.name}</h3>
+      <p>${m.desc}</p>
+    </div>`;
+      mapGrid.appendChild(el);
+    });
+    const builderPool = document.getElementById('builderPool');
+    const compSlots = document.getElementById('compSlots');
+    const roleBreakdown = document.getElementById('roleBreakdown');
+    const builderFeedback = document.getElementById('builderFeedback');
+    let selectedAgents = [];
+
+    function renderPool() {
+      builderPool.innerHTML = '';
+      AGENTS.forEach(a => {
+        const chip = document.createElement('button');
+        chip.className = 'pool-chip';
+        chip.style.setProperty('--role-color', ROLE_COLORS[a.role]);
+        chip.textContent = a.name;
+        const isSelected = selectedAgents.includes(a.name);
+        if (isSelected) chip.classList.add('selected');
+        if (!isSelected && selectedAgents.length >= 5) chip.disabled = true;
+        chip.addEventListener('click', () => toggleAgent(a.name));
+        builderPool.appendChild(chip);
+      });
+    }
+
+    function toggleAgent(name) {
+      if (selectedAgents.includes(name)) {
+        selectedAgents = selectedAgents.filter(n => n !== name);
+      } else if (selectedAgents.length < 5) {
+        selectedAgents.push(name);
+      }
+      renderAll();
+    }
+
+    function renderCompSlots() {
+      compSlots.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const slot = document.createElement('div');
+        const name = selectedAgents[i];
+        if (name) {
+          const agent = AGENTS.find(a => a.name === name);
+          slot.className = 'comp-slot filled';
+          slot.style.borderColor = ROLE_COLORS[agent.role];
+          slot.style.color = ROLE_COLORS[agent.role];
+          slot.textContent = name;
+        } else {
+          slot.className = 'comp-slot';
+          slot.textContent = `Slot ${i + 1}`;
+        }
+        compSlots.appendChild(slot);
+      }
+    }
+
+    function renderRoleBreakdown() {
+      const counts = { Duelist: 0, Initiator: 0, Controller: 0, Sentinel: 0 };
+      selectedAgents.forEach(n => { const a = AGENTS.find(x => x.name === n); counts[a.role]++; });
+      roleBreakdown.innerHTML = '';
+      Object.keys(counts).forEach(role => {
+        const row = document.createElement('div');
+        row.className = 'role-row';
+        row.innerHTML = `
+      <span class="role-label">${role}</span>
+      <div class="role-bar"><span style="width:${(counts[role] / 5) * 100}%; background:${ROLE_COLORS[role]};"></span></div>
+      <span class="role-count">${counts[role]}</span>`;
+        roleBreakdown.appendChild(row);
+      });
+      return counts;
+    }
+
+    function renderFeedback(counts) {
+      builderFeedback.innerHTML = '';
+      const items = [];
+
+      if (selectedAgents.length < 5) {
+        items.push({ type: '', text: `Pick ${5 - selectedAgents.length} more agent${5 - selectedAgents.length === 1 ? '' : 's'} to complete your comp.` });
+      }
+
+      if (selectedAgents.length === 5) {
+        if (counts.Controller === 0) {
+          items.push({ type: 'bad', text: 'No Controller selected — the comp has no smokes to take space with.' });
+        }
+        if (counts.Sentinel === 0) {
+          items.push({ type: 'warn', text: 'No Sentinel selected — flanks and post-plants may be exposed.' });
+        }
+        if (counts.Initiator === 0) {
+          items.push({ type: 'warn', text: 'No Initiator selected — entries will lack information and clears.' });
+        }
+        if (counts.Duelist === 0) {
+          items.push({ type: 'warn', text: 'No Duelist selected — nobody is built to force first contact.' });
+        }
+        if (counts.Duelist >= 3) {
+          items.push({ type: 'warn', text: '3+ Duelists is aggressive — make sure utility still covers the site.' });
+        }
+        if (counts.Controller >= 1 && counts.Sentinel >= 1 && counts.Initiator >= 1 && counts.Duelist >= 1) {
+          items.push({ type: 'good', text: 'All four roles covered — a solid, flexible base comp.' });
+        }
+      }
+
+      if (items.length === 0) {
+        items.push({ type: '', text: 'Select agents from the left to see live feedback here.' });
+      }
+
+      items.forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'feedback-item' + (it.type ? ' ' + it.type : '');
+        div.textContent = it.text;
+        builderFeedback.appendChild(div);
+      });
+    }
+
+    function renderAll() {
+      renderPool();
+      renderCompSlots();
+      const counts = renderRoleBreakdown();
+      renderFeedback(counts);
+    }
+    renderAll();
+
+    document.getElementById('builderReset').addEventListener('click', () => {
+      selectedAgents = [];
+      renderAll();
+    });
+
+    const nav = document.getElementById('mainNav');
+    window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 40));
+
+    const sections = document.querySelectorAll('section[id]');
+    const links = document.querySelectorAll('.nav-links a');
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(sec => { if (window.scrollY >= sec.offsetTop - 140) current = sec.getAttribute('id'); });
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + current));
+    });
+
+    const navToggle = document.getElementById('navToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileClose = document.getElementById('mobileClose');
+    navToggle.addEventListener('click', () => mobileMenu.classList.add('open'));
+    mobileClose.addEventListener('click', () => mobileMenu.classList.remove('open'));
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mobileMenu.classList.remove('open')));
+
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H, points = [];
+    function resize() { W = canvas.width = window.innerWidth; H = canvas.height = document.documentElement.scrollHeight; }
+    function initPoints() {
+      points = [];
+      const count = Math.floor((window.innerWidth * window.innerHeight) / 26000);
+      for (let i = 0; i < count; i++) {
+        points.push({ x: Math.random() * W, y: Math.random() * window.innerHeight, vx: (Math.random() - 0.5) * 0.15, vy: (Math.random() - 0.5) * 0.15 });
+      }
+    }
+    resize(); initPoints();
+    window.addEventListener('resize', () => { resize(); initPoints(); });
+    let scrollOffset = 0;
+    window.addEventListener('scroll', () => scrollOffset = window.scrollY);
+    function drawNetwork() {
+      ctx.clearRect(0, 0, W, H);
+      const viewH = window.innerHeight;
+      points.forEach(p => {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > W) p.vx *= -1;
+        if (p.y < 0 || p.y > viewH) p.vy *= -1;
+      });
+      for (let i = 0; i < points.length; i++) {
+        for (let j = i + 1; j < points.length; j++) {
+          const a = points[i], b = points[j];
+          const dist = Math.hypot(a.x - b.x, a.y - b.y);
+          if (dist < 130) {
+            ctx.strokeStyle = `rgba(63,224,240,${0.07 * (1 - dist / 130)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y + scrollOffset);
+            ctx.lineTo(b.x, b.y + scrollOffset);
+            ctx.stroke();
+          }
+        }
+      }
+      points.forEach(p => {
+        ctx.fillStyle = 'rgba(255,70,85,0.45)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + scrollOffset, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(drawNetwork);
+    }
+    drawNetwork();
+  </script>
+
+</body>
+
+</html>
